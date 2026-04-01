@@ -1,0 +1,12 @@
+# Virtual env
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Env files (SECRETS)
+.env
+
+# Mac
+.DS_Store
