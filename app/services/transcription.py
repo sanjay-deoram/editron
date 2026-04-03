@@ -29,7 +29,9 @@ def _get_model() -> WhisperModel:
     """Lazy-load the Whisper model (downloads on first use, cached after)."""
     global _model
     if _model is None:
-        _model = WhisperModel(settings.whisper_model_size, device="cpu", compute_type="int8")
+        _model = WhisperModel(
+            settings.whisper_model_size, device="cpu", compute_type="int8"
+        )
     return _model
 
 
