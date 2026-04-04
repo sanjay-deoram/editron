@@ -78,7 +78,7 @@ def find_key_moments(
     """
     genai.configure(api_key=settings.gemini_api_key)
     model = genai.GenerativeModel(
-        model_name="gemini-1.5-flash",
+        model_name="models/gemini-2.5-flash",
         generation_config={"response_mime_type": "application/json"},
     )
 

@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     output_dir: Path = Path("output")
     whisper_model_size: str = "base"
+    ffmpeg_threads: int = 2
 
     @property
     def pause_removed_dir(self) -> Path:
