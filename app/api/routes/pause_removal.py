@@ -27,7 +27,9 @@ async def remove_pauses(
 ) -> JobCreatedResponse:
     video_path = Path(request.file_path)
     if not video_path.exists():
-        raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
+        raise HTTPException(
+            status_code=404, detail=f"File not found: {request.file_path}"
+        )
 
     job_id = store.new_job_id()
     await store.create(job_id)

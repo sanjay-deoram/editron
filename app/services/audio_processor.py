@@ -14,7 +14,7 @@ How it works:
 import re
 import subprocess
 from pathlib import Path
-
+from app.core.config import settings
 from app.models.schemas import Segment
 
 
@@ -25,9 +25,16 @@ def detect_silence(
 ) -> list[Segment]:
     """Run FFmpeg silencedetect and return a list of silent Segments."""
     cmd = [
-        "ffmpeg", "-i", str(video_path),
-        "-af", f"silencedetect=noise={threshold_db}dB:d={min_duration}",
-        "-f", "null", "-",
+        "ffmpeg",
+        "-i",
+        str(video_path),
+        "-threads",
+        str(settings.ffmpeg_threads),
+        "-af",
+        f"silencedetect=noise={threshold_db}dB:d={min_duration}",
+        "-f",
+        "null",
+        "-",
     ]
     result = subprocess.run(cmd, capture_output=True, text=True)
     # FFmpeg writes filter output to stderr
@@ -49,10 +56,7 @@ def _parse_silence_output(stderr: str) -> list[Segment]:
                 ends.append(float(m.group(1)))
 
     # Pair starts with ends; drop any unpaired trailing start
-    return [
-        Segment(start=s, end=e)
-        for s, e in zip(starts, ends)
-    ]
+    return [Segment(start=s, end=e) for s, e in zip(starts, ends)]
 
 
 def compute_keep_segments(
@@ -85,9 +89,13 @@ def compute_keep_segments(
 def get_video_duration(video_path: Path) -> float:
     """Return the duration of a video file in seconds."""
     cmd = [
-        "ffprobe", "-v", "error",
-        "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1",
+        "ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
         str(video_path),
     ]
     result = subprocess.run(cmd, capture_output=True, text=True)

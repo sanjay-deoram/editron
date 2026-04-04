@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 from pathlib import Path
 
 from app.core.config import settings
@@ -11,6 +12,17 @@ from app.services.transcription import transcribe
 from app.services.video_editor import burn_captions, cut_segment
 
 logger = logging.getLogger(__name__)
+
+
+def _sanitize_filename(name: str) -> str:
+    """Strip characters that are unsafe for filenames and FFmpeg filter paths."""
+    # Replace spaces with underscores, then remove anything that isn't
+    # alphanumeric, underscore, or hyphen.
+    name = name.replace(" ", "_")
+    name = re.sub(r"[^\w\-]", "", name)
+    # Collapse repeated underscores (e.g. from "Dilemma:_Speed" → "Dilemma__Speed")
+    name = re.sub(r"_+", "_", name)
+    return name.strip("_")
 
 
 async def run_shorts_generation(
@@ -49,12 +61,14 @@ async def run_shorts_generation(
 
         # Step 3: Cut + caption each moment
         for i, moment in enumerate(moments):
-            clip_stem = f"clip_{i:02d}_{moment.title[:30].replace(' ', '_')}"
+            clip_stem = f"clip_{i:02d}_{_sanitize_filename(moment.title[:30])}"
             raw_clip = clips_dir / f"{clip_stem}_raw.mp4"
             srt_path = clips_dir / f"{clip_stem}.srt"
             final_clip = clips_dir / f"{clip_stem}.mp4"
 
-            await asyncio.to_thread(cut_segment, video_path, moment.start, moment.end, raw_clip)
+            await asyncio.to_thread(
+                cut_segment, video_path, moment.start, moment.end, raw_clip
+            )
 
             clip_words = words_in_range(all_words, moment.start, moment.end)
             generate_srt(clip_words, clip_start=moment.start, output_path=srt_path)
