@@ -36,11 +36,16 @@ def cut_segment(
     """Extract [start, end] seconds from video_path into output_path."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
-        "ffmpeg", "-y",
-        "-ss", str(start),
-        "-to", str(end),
-        "-i", str(video_path),
-        "-c", "copy",
+        "ffmpeg",
+        "-y",
+        "-ss",
+        str(start),
+        "-to",
+        str(end),
+        "-i",
+        str(video_path),
+        "-c",
+        "copy",
         str(output_path),
     ]
     _run(cmd)
@@ -76,11 +81,16 @@ def cut_and_concat(
         )
 
         cmd = [
-            "ffmpeg", "-y",
-            "-f", "concat",
-            "-safe", "0",
-            "-i", str(concat_list),
-            "-c", "copy",
+            "ffmpeg",
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_list),
+            "-c",
+            "copy",
             str(output_path),
         ]
         _run(cmd)
@@ -90,42 +100,82 @@ def burn_captions(
     video_path: Path,
     srt_path: Path,
     output_path: Path,
-    font_size: int = 24,
+    font_size: int = 20,
 ) -> None:
     """
     Burn SRT subtitles into the video using FFmpeg's subtitles filter.
 
     The `force_style` option lets us control font size and position.
     Alignment=2 places captions at the bottom center (standard position).
+
+    NOTE on escaping:
+    - We use the absolute path for the SRT so FFmpeg always finds it.
+    - Colons in the path are escaped as \\: (FFmpeg filter syntax).
+    - We must quote the filename and force_style values so spaces and commas
+      don't break the FFmpeg filter parser.
     """
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # FFmpeg requires forward slashes even on Windows; escape colons on all platforms
-    srt_escaped = str(srt_path).replace("\\", "/").replace(":", "\\:")
+    # Use absolute path so FFmpeg finds the file regardless of CWD.
+    srt_abs = str(srt_path.resolve())
+
+    # Escape backslashes first, then forward-slash normalize, then escape colons.
+    srt_escaped = srt_abs.replace("\\", "/").replace(":", "\\:")
+
+    # Build force_style without escaping commas since we will quote the whole value.
+    # Updated to match standard short-form aesthetic:
+    #   - Bold sans-serif font (Arial)
+    #   - Thick white text
+    #   - Subtle black outline and shadow for readability
+    force_style = (
+        "FontName=Arial,"
+        f"FontSize={font_size},"
+        "Bold=1,"
+        "Alignment=2,"
+        "PrimaryColour=&H00FFFFFF,"
+        "OutlineColour=&H00000000,"
+        "BackColour=&H40000000,"  # Subtle shadow color (alpha + RGB)
+        "Outline=1.5,"
+        "Shadow=1"
+    )
+
+    # Using single quotes around the filename and force_style values
+    # protects spaces, commas, and other special characters inside them.
+    vf_arg = f"subtitles=filename='{srt_escaped}':force_style='{force_style}'"
 
     cmd = [
-        "ffmpeg", "-y",
-        "-i", str(video_path),
-        "-vf", (
-            f"subtitles={srt_escaped}:"
-            f"force_style='FontSize={font_size},Alignment=2,"
-            "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2'"
-        ),
-        "-c:a", "copy",
+        "ffmpeg",
+        "-y",
+        "-i",
+        str(video_path),
+        "-vf",
+        vf_arg,
+        "-c:a",
+        "copy",
         str(output_path),
     ]
     _run(cmd)
 
 
-def _cut_with_reencode(video_path: Path, start: float, end: float, output_path: Path) -> None:
+def _cut_with_reencode(
+    video_path: Path, start: float, end: float, output_path: Path
+) -> None:
     """Cut a segment and re-encode to avoid concat timestamp issues."""
     cmd = [
-        "ffmpeg", "-y",
-        "-ss", str(start),
-        "-to", str(end),
-        "-i", str(video_path),
-        "-c:v", "libx264", "-c:a", "aac",
-        "-avoid_negative_ts", "make_zero",
+        "ffmpeg",
+        "-y",
+        "-ss",
+        str(start),
+        "-to",
+        str(end),
+        "-i",
+        str(video_path),
+        "-c:v",
+        "libx264",
+        "-c:a",
+        "aac",
+        "-avoid_negative_ts",
+        "make_zero",
         str(output_path),
     ]
     _run(cmd)
