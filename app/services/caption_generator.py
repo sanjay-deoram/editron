@@ -39,7 +39,7 @@ def generate_srt(
     words: list[WordTimestamp],
     clip_start: float,
     output_path: Path,
-    words_per_caption: int = 5,
+    words_per_caption: int = 8,
 ) -> None:
     """
     Write an SRT file from a list of WordTimestamps.
@@ -50,13 +50,17 @@ def generate_srt(
         output_path: where to write the .srt file
         words_per_caption: how many words per subtitle block
     """
-    chunks = [words[i:i + words_per_caption] for i in range(0, len(words), words_per_caption)]
+    chunks = [
+        words[i : i + words_per_caption]
+        for i in range(0, len(words), words_per_caption)
+    ]
 
     blocks: list[str] = []
     for idx, chunk in enumerate(chunks, start=1):
         start_sec = chunk[0].start - clip_start
         end_sec = chunk[-1].end - clip_start
-        text = " ".join(w.word.strip() for w in chunk)
+        # Force all words to lowercase for the requested aesthetic
+        text = " ".join(w.word.strip().lower() for w in chunk)
         blocks.append(
             f"{idx}\n{_fmt_timestamp(start_sec)} --> {_fmt_timestamp(end_sec)}\n{text}\n"
         )
